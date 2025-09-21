@@ -1,0 +1,18 @@
+/* in frontend/src/index.css */
+:root {
+  font-family: system-ui, Avenir, Helvetica, Arial, sans-serif;
+  line-height: 1.5;
+  font-weight: 400;
+
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+body {
+  margin: 0;
+  /* We let our MUI CssBaseline and ThemeProvider handle the colors */
+}
+
+/* We can remove the default h1 and button styles to let MUI handle them */

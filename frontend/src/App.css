@@ -1,0 +1,7 @@
+/* in frontend/src/App.css */
+
+/* We don't need the default #root styles anymore. */
+/* Our MUI <Container> components in Layout.jsx, LoginPage.jsx, etc., */
+/* are now controlling the width and centering of the content. */
+
+/* You can keep other styles if you need them, but for layout, keep this file empty or remove the #root selector. */
