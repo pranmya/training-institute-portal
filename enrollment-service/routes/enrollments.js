@@ -86,7 +86,7 @@ router.get('/student/:studentId', async (req, res) => {
             return res.status(400).json({ msg: 'Invalid studentId format' });
         }
         const enrollments = await Enrollment.find({ studentId })
-            //.populate('courseId', 'name description')
+            .populate('courseId', 'name description')
             .populate('studentId', 'name email');
         res.json(enrollments);
     } catch (err) {

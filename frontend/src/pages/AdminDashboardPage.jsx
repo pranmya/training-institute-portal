@@ -1,9 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import api from '../api/axiosConfig';
-import { Link as RouterLink } from 'react-router-dom';
-import {
-    Typography, Box, TextField, Button, Paper, List, ListItem, ListItemText, Divider, CircularProgress, Alert, Link
-} from '@mui/material';
+import { Link } from 'react-router-dom';
 
 const AdminDashboardPage = () => {
     const [courses, setCourses] = useState([]);
@@ -11,17 +8,13 @@ const AdminDashboardPage = () => {
     const [courseDescription, setCourseDescription] = useState('');
     const [error, setError] = useState('');
     const [message, setMessage] = useState('');
-    const [loading, setLoading] = useState(true);
 
     const fetchCourses = async () => {
-        setLoading(true);
         try {
             const response = await api.get('/courses');
             setCourses(response.data);
         } catch (err) {
             setError('Could not fetch courses.');
-        } finally {
-            setLoading(false);
         }
     };
 
@@ -45,44 +38,39 @@ const AdminDashboardPage = () => {
     };
 
     return (
-        <Box>
-            <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2 }}>
-                <Typography variant="h4">Admin Dashboard</Typography>
-                <Button component={RouterLink} to="/users" variant="outlined">Manage Users</Button>
-            </Box>
+        <div>
+            <h1>Admin Dashboard</h1>
+            <Link to="/users"><button>Manage Users</button></Link>
 
-            <Paper sx={{ p: 3, mb: 4 }}>
-                <Typography variant="h6" gutterBottom>Add New Course</Typography>
-                <Box component="form" onSubmit={handleAddCourse}>
-                    <TextField fullWidth margin="normal" label="Course Name" value={courseName} onChange={(e) => setCourseName(e.target.value)} required />
-                    <TextField fullWidth margin="normal" label="Course Description" multiline rows={3} value={courseDescription} onChange={(e) => setCourseDescription(e.target.value)} required />
-                    {message && <Alert severity="success" sx={{ mt: 2 }}>{message}</Alert>}
-                    {error && <Alert severity="error" sx={{ mt: 2 }}>{error}</Alert>}
-                    <Button type="submit" variant="contained" sx={{ mt: 2 }}>Add Course</Button>
-                </Box>
-            </Paper>
+            <h2>Add New Course</h2>
+            <form onSubmit={handleAddCourse}>
+                <div>
+                    <label>Course Name</label>
+                    <input type="text" value={courseName} onChange={(e) => setCourseName(e.target.value)} required />
+                </div>
+                <div>
+                    <label>Course Description</label>
+                    <textarea value={courseDescription} onChange={(e) => setCourseDescription(e.target.value)} required></textarea>
+                </div>
+                {message && <p style={{ color: 'green' }}>{message}</p>}
+                {error && <p style={{ color: 'red' }}>{error}</p>}
+                <button type="submit">Add Course</button>
+            </form>
 
-            <Paper sx={{ p: 3 }}>
-                <Typography variant="h6" gutterBottom>Existing Courses</Typography>
-                {loading ? (
-                    <Box sx={{ display: 'flex', justifyContent: 'center', my: 4 }}><CircularProgress /></Box>
-                ) : (
-                    <List>
-                        {courses.map((course, index) => (
-                            <React.Fragment key={course._id}>
-                                <ListItem>
-                                    <ListItemText
-                                        primary={<Link component={RouterLink} to={`/course/${course._id}`} sx={{ textDecoration: 'none', color: 'primary.main' }}>{course.name}</Link>}
-                                        secondary={course.description}
-                                    />
-                                </ListItem>
-                                {index < courses.length - 1 && <Divider />}
-                            </React.Fragment>
-                        ))}
-                    </List>
-                )}
-            </Paper>
-        </Box>
+            <h2>Existing Courses</h2>
+            {courses.length === 0 ? (
+                <p>No courses available.</p>
+            ) : (
+                <ul>
+                    {courses.map((course) => (
+                        <li key={course._id}>
+                            <Link to={`/course/${course._id}`}>{course.name}</Link>
+                            <p>{course.description}</p>
+                        </li>
+                    ))}
+                </ul>
+            )}
+        </div>
     );
 };
 

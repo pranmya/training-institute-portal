@@ -1,6 +1,10 @@
 import React, { useState, useEffect } from 'react';
-import { Link } from 'react-router-dom';
+import { Link as RouterLink } from 'react-router-dom';
 import api from '../api/axiosConfig';
+import {
+    Box, Typography, FormControl, InputLabel, Select, MenuItem, Button, Alert, List, ListItem, ListItemText, Divider, Paper, Link
+} from '@mui/material';
+import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 
 const UsersPage = () => {
     const [users, setUsers] = useState([]);
@@ -46,37 +50,52 @@ const UsersPage = () => {
     };
 
     return (
-        <div>
-            <Link to="/admin-dashboard">← Back to Dashboard</Link>
-            <h2>Users & Enrollment</h2>
-            <hr />
+        <Box>
+            <Button component={RouterLink} to="/admin-dashboard" startIcon={<ArrowBackIcon />} sx={{ mb: 2 }}>
+                Back to Dashboard
+            </Button>
+            <Typography variant="h4" sx={{ mt: 2, mb: 2 }}>Users & Enrollment</Typography>
+            
+            <Paper sx={{ p: 3, mb: 4 }}>
+                <Typography variant="h6" gutterBottom>Enroll Student in Course</Typography>
+                <Box component="form" onSubmit={handleEnrollment} sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+                    <FormControl fullWidth required>
+                        <InputLabel id="student-select-label">Student</InputLabel>
+                        <Select labelId="student-select-label" id="student-select" value={selectedStudent} label="Student" onChange={e => setSelectedStudent(e.target.value)}>
+                            {users.filter(u => u.role !== 'admin').map(user => <MenuItem key={user._id} value={user._id}>{user.name} ({user.email})</MenuItem>)}
+                        </Select>
+                    </FormControl>
+                    <FormControl fullWidth required>
+                        <InputLabel id="course-select-label">Course</InputLabel>
+                        <Select labelId="course-select-label" id="course-select" value={selectedCourse} label="Course" onChange={e => setSelectedCourse(e.target.value)}>
+                            {courses.map(course => <MenuItem key={course._id} value={course._id}>{course.name}</MenuItem>)}
+                        </Select>
+                    </FormControl>
+                    <Box>
+                        <Button type="submit" variant="contained">Enroll Student</Button>
+                    </Box>
+                    {message && <Alert severity="success">{message}</Alert>}
+                    {error && <Alert severity="error">{error}</Alert>}
+                </Box>
+            </Paper>
 
-            <h3>Enroll Student in Course</h3>
-            <form onSubmit={handleEnrollment}>
-                <select value={selectedStudent} onChange={e => setSelectedStudent(e.target.value)} required>
-                    <option value="">-- Select a Student --</option>
-                    {users.map(user => <option key={user._id} value={user._id}>{user.name} ({user.email})</option>)}
-                </select>
-                <select value={selectedCourse} onChange={e => setSelectedCourse(e.target.value)} required>
-                    <option value="">-- Select a Course --</option>
-                    {courses.map(course => <option key={course._id} value={course._id}>{course.name}</option>)}
-                </select>
-                <button type="submit">Enroll Student</button>
-                {message && <p style={{ color: 'green' }}>{message}</p>}
-                {error && <p style={{ color: 'red' }}>{error}</p>}
-            </form>
-
-            <hr />
-
-            <h3>All Registered Users</h3>
-            <ul>
-                {users.map(user => (
-                    <li key={user._id}>
-                        <strong>{user.name}</strong> - {user.email}
-                    </li>
-                ))}
-            </ul>
-        </div>
+            <Paper sx={{ p: 3 }}>
+                <Typography variant="h6" gutterBottom>All Registered Users</Typography>
+                <List>
+                    {users.map((user, index) => (
+                        <React.Fragment key={user._id}>
+                            <ListItem>
+                                <ListItemText
+                                    primary={user.name}
+                                    secondary={`${user.email} - Role: ${user.role}`}
+                                />
+                            </ListItem>
+                            {index < users.length - 1 && <Divider />}
+                        </React.Fragment>
+                    ))}
+                </List>
+            </Paper>
+        </Box>
     );
 };
 

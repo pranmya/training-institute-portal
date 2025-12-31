@@ -5,41 +5,30 @@ import api from '../api/axiosConfig';
 const CourseDetailPage = () => {
     const { courseId } = useParams();
     const [course, setCourse] = useState(null);
-    
-    // State for schedules
-    const [schedules, setSchedules] = useState([]);
-    
-    // State for the module form
     const [moduleName, setModuleName] = useState('');
     const [moduleDescription, setModuleDescription] = useState('');
-
-    // State for the schedule form
     const [batchName, setBatchName] = useState('');
     const [dayOfWeek, setDayOfWeek] = useState('Monday');
     const [startTime, setStartTime] = useState('');
     const [endTime, setEndTime] = useState('');
     const [instructor, setInstructor] = useState('');
-    
-    // State for messages and errors
+    const [schedules, setSchedules] = useState([]);
     const [error, setError] = useState('');
     const [message, setMessage] = useState('');
 
-    // Fetch both course and schedules data
-    const fetchData = async () => {
-        try {
-            // Use Promise.all to fetch both in parallel for efficiency
-            const [courseResponse, schedulesResponse] = await Promise.all([
-                api.get(`/courses/${courseId}`),
-                api.get(`/schedules/course/${courseId}`)
-            ]);
-            setCourse(courseResponse.data);
-            setSchedules(schedulesResponse.data);
-        } catch (err) {
-            setError('Could not fetch course and schedule details.');
-        }
-    };
-
     useEffect(() => {
+        const fetchData = async () => {
+            try {
+                const [courseResponse, schedulesResponse] = await Promise.all([
+                    api.get(`/courses/${courseId}`),
+                    api.get(`/schedules/course/${courseId}`)
+                ]);
+                setCourse(courseResponse.data);
+                setSchedules(schedulesResponse.data);
+            } catch (err) {
+                setError('Could not fetch course details.');
+            }
+        };
         fetchData();
     }, [courseId]);
 
@@ -48,111 +37,118 @@ const CourseDetailPage = () => {
         setError('');
         setMessage('');
         try {
-            await api.post(`/courses/${courseId}/modules`, { name: moduleName, description: moduleDescription });
-            setMessage(`Module "${moduleName}" added successfully!`);
+            const response = await api.post(`/courses/${courseId}/modules`, { name: moduleName, description: moduleDescription });
+            setCourse(response.data); // Assuming the backend returns the updated course
+            setMessage('Module added successfully!');
             setModuleName('');
             setModuleDescription('');
-            fetchData(); // Refresh all data
         } catch (err) {
             setError(err.response?.data?.msg || 'Failed to add module.');
         }
     };
-    
-    // Function to handle adding a schedule
+
     const handleAddSchedule = async (e) => {
         e.preventDefault();
         setError('');
         setMessage('');
         try {
-            await api.post('/schedules', {
-                courseId,
-                batchName,
-                dayOfWeek,
-                startTime,
-                endTime,
-                instructor,
-            });
-            setMessage(`Schedule "${batchName}" added successfully!`);
-            // Clear the form
+            const response = await api.post('/schedules', { courseId, batchName, dayOfWeek, startTime, endTime, instructor });
+            setSchedules([...schedules, response.data]);
+            setMessage('Schedule added successfully!');
             setBatchName('');
             setDayOfWeek('Monday');
             setStartTime('');
             setEndTime('');
             setInstructor('');
-            fetchData(); // Refresh all data
         } catch (err) {
             setError(err.response?.data?.msg || 'Failed to add schedule.');
         }
     };
 
-    if (!course) return <p>Loading...</p>;
+    if (!course) return <div>Loading course details...</div>;
 
     return (
         <div>
-            <Link to="/admin-dashboard">← Back to Dashboard</Link>
-            <h2>{course.name}</h2>
+            <Link to="/admin-dashboard"><button>Back to Dashboard</button></Link>
+            <h1>{course.name}</h1>
             <p>{course.description}</p>
-            <hr />
 
-            {/* Modules Section */}
-            <h3>Modules</h3>
+            {message && <p style={{ color: 'green' }}>{message}</p>}
+            {error && <p style={{ color: 'red' }}>{error}</p>}
+
+            <h2>Modules</h2>
             {course.modules && course.modules.length > 0 ? (
                 <ul>
                     {course.modules.map(m => (
-                        <li key={m._id}><strong>{m.name}</strong>: {m.description}</li>
+                        <li key={m._id}>
+                            <h3>{m.name}</h3>
+                            <p>{m.description}</p>
+                        </li>
                     ))}
                 </ul>
-            ) : <p>No modules have been added to this course yet.</p>}
-            
-            <h4>Add New Module</h4>
+            ) : (
+                <p>No modules added yet.</p>
+            )}
+
+            <h3>Add New Module</h3>
             <form onSubmit={handleAddModule}>
-                <input
-                    type="text"
-                    placeholder="Module Name"
-                    value={moduleName}
-                    onChange={(e) => setModuleName(e.target.value)}
-                    required
-                />
-                <textarea
-                    placeholder="Module Description"
-                    value={moduleDescription}
-                    onChange={(e) => setModuleDescription(e.target.value)}
-                    required
-                ></textarea>
+                <div>
+                    <label>Module Name</label>
+                    <input type="text" value={moduleName} onChange={(e) => setModuleName(e.target.value)} required />
+                </div>
+                <div>
+                    <label>Module Description</label>
+                    <textarea value={moduleDescription} onChange={(e) => setModuleDescription(e.target.value)} required></textarea>
+                </div>
                 <button type="submit">Add Module</button>
             </form>
-            
-            <hr style={{ margin: '2rem 0' }} />
 
-            {/* Schedules Section */}
-            <h3>Schedules / Batches</h3>
+            <h2>Schedules</h2>
             {schedules.length > 0 ? (
                 <ul>
                     {schedules.map(s => (
                         <li key={s._id}>
-                            <strong>{s.batchName}</strong> ({s.instructor || 'N/A'})
-                            <br />
-                            {s.dayOfWeek} from {s.startTime} to {s.endTime}
+                            <h4>{s.batchName} ({s.instructor || 'N/A'})</h4>
+                            <p>{s.dayOfWeek} from {s.startTime} to {s.endTime}</p>
                         </li>
                     ))}
                 </ul>
-            ) : <p>No schedules created for this course yet.</p>}
+            ) : (
+                <p>No schedules created yet.</p>
+            )}
 
-            <h4>Add New Schedule</h4>
+            <h3>Add New Schedule</h3>
             <form onSubmit={handleAddSchedule}>
-                <input type="text" placeholder="Batch Name (e.g., Morning Batch)" value={batchName} onChange={e => setBatchName(e.target.value)} required />
-                <input type="text" placeholder="Instructor Name" value={instructor} onChange={e => setInstructor(e.target.value)} />
-                <select value={dayOfWeek} onChange={e => setDayOfWeek(e.target.value)}>
-                    {['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'].map(day => <option key={day} value={day}>{day}</option>)}
-                </select>
-                <input type="time" value={startTime} onChange={e => setStartTime(e.target.value)} required />
-                <input type="time" value={endTime} onChange={e => setEndTime(e.target.value)} required />
+                <div>
+                    <label>Batch Name</label>
+                    <input type="text" value={batchName} onChange={e => setBatchName(e.target.value)} required />
+                </div>
+                <div>
+                    <label>Instructor Name</label>
+                    <input type="text" value={instructor} onChange={e => setInstructor(e.target.value)} />
+                </div>
+                <div>
+                    <label>Day of Week</label>
+                    <select value={dayOfWeek} onChange={e => setDayOfWeek(e.target.value)}>
+                        <option value="Monday">Monday</option>
+                        <option value="Tuesday">Tuesday</option>
+                        <option value="Wednesday">Wednesday</option>
+                        <option value="Thursday">Thursday</option>
+                        <option value="Friday">Friday</option>
+                        <option value="Saturday">Saturday</option>
+                        <option value="Sunday">Sunday</option>
+                    </select>
+                </div>
+                <div>
+                    <label>Start Time</label>
+                    <input type="time" value={startTime} onChange={e => setStartTime(e.target.value)} required />
+                </div>
+                <div>
+                    <label>End Time</label>
+                    <input type="time" value={endTime} onChange={e => setEndTime(e.target.value)} required />
+                </div>
                 <button type="submit">Add Schedule</button>
             </form>
-
-            {/* Display messages */}
-            {message && <p style={{ color: 'green' }}>{message}</p>}
-            {error && <p style={{ color: 'red' }}>{error}</p>}
         </div>
     );
 };
